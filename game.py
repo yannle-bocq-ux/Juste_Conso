@@ -4,6 +4,8 @@ from sklearn.model_selection import train_test_split
 
 VARIABLES = ["weight", "horsepower", "cylinders"]
 TARGET = "conso_l100km"
+WINNER_NAMES = {"player": "vous", "ai": "IA", "draw": "égalité"}
+
 
 def train_ai(path="cars.csv"):
     cars = pd.read_csv(path)
@@ -18,6 +20,7 @@ def train_ai(path="cars.csv"):
     test = cars.loc[X_test.index]
     return modele, test
 
+
 def read_propositions(text):
     text = text.strip().replace(",", ".")
     try:
@@ -27,6 +30,7 @@ def read_propositions(text):
     if not value > 0:
         return None
     return value
+
 
 def compare(proposition_player, proposition_ai, real_value):
     gap_player = abs(proposition_player - real_value)
@@ -45,33 +49,32 @@ def play_game(modele, test, nb_rounds=5):
     score_ai = 0
     errors_player = []
     errors_ai = []
-    names = {"player": "vous", "ai": "ia", "draw": "égalité"}
 
-    numero = 1
-    for _, car in cars.iterrows():
-        print(f"\nManche {numero} : {car['name']} ({car['year']}) - "
-              f"{car['weight']} kg, {car['horsepower']} ch, {car['cylinders']} cm3")
+    for numero, (_, car) in enumerate(cars.iterrows(), start=1):
+        print(f"\nManche {numero} : {car['name']} ({int(car['year'])}) - "
+              f"{int(car['weight'])} kg, {int(car['horsepower'])} ch, "
+              f"{int(car['cylinders'])} cm3")
 
-        proposition = None
-        while proposition is None:
-            proposition = read_propositions(input("Votre estimation (L/100 km) : "))
+        proposition_player = None
+        while proposition_player is None:
+            text = input("Votre estimation (L/100 km) : ")
+            proposition_player = read_propositions(text)
 
-        prediction_ai = modele.predict(pd.DataFrame([car[VARIABLES]]))[0]
+        proposition_ai = modele.predict(pd.DataFrame([car[VARIABLES]]))[0]
         real_value = car[TARGET]
 
-        winner = compare(proposition, prediction_ai, real_value)
+        winner = compare(proposition_player, proposition_ai, real_value)
         if winner == "player":
             score_player += 1
         elif winner == "ai":
             score_ai += 1
 
-        errors_player.append(abs(proposition - real_value))
-        errors_ai.append(abs(prediction_ai - real_value))
+        errors_player.append(abs(proposition_player - real_value))
+        errors_ai.append(abs(proposition_ai - real_value))
 
-        print(f"  Vraie conso : {real_value:.1f} | Vous : {proposition:.1f} | "
-              f"IA : {prediction_ai:.1f} -> gagnant : {names[winner]}")
+        print(f"  Vraie conso : {real_value:.1f} | Vous : {proposition_player:.1f} | "
+              f"IA : {proposition_ai:.1f} -> gagnant : {WINNER_NAMES[winner]}")
         print(f"  Score : vous {score_player} - {score_ai} IA")
-        numero += 1
 
     print("\nPartie terminée !")
     print(f"Votre erreur moyenne : {sum(errors_player) / len(errors_player):.2f} L/100 km")
